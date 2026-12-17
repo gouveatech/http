@@ -2,7 +2,7 @@
 
 Date: 2026-12-17  
 Repository: `gouveatech/http`  
-Status: **GitHub release published; Packagist registration and public consumer homologation are blocked pending manual owner registration. The mission is not yet complete.**
+Status: **Released and publicly homologated through Packagist.**
 
 ## Audited code and release commit
 
@@ -40,13 +40,23 @@ Local environment: Windows, PHP 8.5.13, Composer 2.9.5.
 - Public Packagist metadata confirms `gouveatech/core` v0.1.0, MIT, source reference `e03116a64232126ba6fedffca6709a9e9142c47c`. The HTTP package lock resolves this public dependency.
 - Private Vulnerability Reporting is recorded as enabled in the approved final re-audit (N9 closed). No repository security settings were changed in this mission.
 
-## Packagist status and blocked homologation
+## Packagist publication and public consumer homologation
 
-- Package URL: https://packagist.org/packages/gouveatech/http
-- Public Packagist metadata endpoint returned HTTP 404: `"404 not found, no packages here"`.
-- The package is not yet listed, so Packagist cannot expose v0.1.0, metadata, or automatic updates. The independent `composer require gouveatech/http:0.1.0` consumer and post-install integration checks have not been run.
-- Per mission instructions, the package must be submitted manually by the owner at https://packagist.org/packages/submit with repository URL `https://github.com/gouveatech/http`. No Packagist token, credential, or secret was requested or used.
-- Once the owner confirms registration, resume with a clean, isolated Packagist-only consumer; verify source and dist references against the tag, install v0.1.0 and Core, then run the listed Core/HTTP lifecycle and real `php -S` integration checks. Update this report with the observed Packagist metadata, installation, and integration results.
+- Package URL: https://packagist.org/packages/gouveatech/http — HTTP 200.
+- The public package page states: “This package is auto-updated.”
+- Packagist metadata exposes v0.1.0 with MIT license, PSR-4 namespace `GouveaTech\Http\` mapped to `src/`, PHP `>=8.1 <8.6`, and Core `^0.1.0`.
+- The published dependency requirements are Nyholm PSR-7 and PSR-7 Server plus PSR Container, HTTP Factory, HTTP Message, HTTP Server Handler, and HTTP Server Middleware. The public metadata source and dist references both point to `caa27f3def185970f5f816efff54e8eaab0c6091`.
+- In a fresh temporary consumer outside the repository, with isolated Composer home/cache and no custom repositories, `composer require gouveatech/http:0.1.0` succeeded using Packagist. No path repository, symlink, local package copy, or development dependency substituted for the published package.
+- The lockfile resolves `gouveatech/http v0.1.0` to source and dist reference `caa27f3def185970f5f816efff54e8eaab0c6091`, and `gouveatech/core v0.1.0` to source and dist reference `e03116a64232126ba6fedffca6709a9e9142c47c`. Both are MIT licensed. Composer reported no advisories.
+- Consumer CLI integration passed: PSR-4 autoload, Core application boot, provider registration, route registration, named URL resolution, PSR-15 middleware, HTML and JSON responses, fragment redirect, 204 response, HTTP status handling, request-scoped isolation, and cleanup after exceptions.
+- Consumer SAPI integration passed using PHP 8.5.13 built-in server: `/` 200, `/hello/Capivara` 200, `/api/health` 200, `/redirect` 303 with `Location: /docs#section`, `/empty` 204 with an empty body, and `/fail` 500 without leaking exception details. Middleware headers were present on the normal routes.
+- No Packagist token or additional credential was requested or used. The owner completed package registration manually and automatic updates are active.
+
+## Documentation correction discovered during consumer verification
+
+- The copied v0.1.0 README quick start attempted to resolve `Router` before `Application::boot()`, before the provider registers the service. The consumer check reproduced this documentation ordering error.
+- The README on `main` was corrected to boot the application before resolving `Router`. This is a documentation-only correction; no source, test, dependency, example, or workflow file changed.
+- The published v0.1.0 tag remains immutable at `caa27f3def185970f5f816efff54e8eaab0c6091`; therefore its archived README retains the original ordering. The runtime integration results above use the public package code and pass. The corrected README is available on the current `main` branch.
 
 ## Remaining limitations
 
@@ -61,4 +71,6 @@ Local environment: Windows, PHP 8.5.13, Composer 2.9.5.
 
 - Release documentation commit: `caa27f3def185970f5f816efff54e8eaab0c6091`.
 - Report's initial publication commit: `9e754cb2cd1faae22c29991ddb4777f0bf70369a` (documentation-only).
-- Packagist installation, automatic update verification, and public integration remain pending owner registration.
+- Previous report metadata commit: `b3464147a47462a13f117f590c89698c90efa8ba` (documentation-only; CI run `50134045814`, 11/11 jobs passed).
+- Release CI run: `50131862075`, 11/11 jobs passed. The final report closeout commit and its CI result are recorded in the mission completion record.
+- Packagist v0.1.0, automatic update, independent installation, and CLI/SAPI integration are confirmed. The stable release remains the latest GitHub release.

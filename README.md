@@ -47,8 +47,8 @@ $provider = new HttpServiceProvider(
     },
 );
 $application->registerProvider($provider);
-$userUrl = $application->container()->get(Router::class)->url('users.show', ['id' => '42']);
 $application->boot();
+$userUrl = $application->container()->get(Router::class)->url('users.show', ['id' => '42']);
 $kernel = $provider->kernel();
 try {
     $kernel->handleGlobalsAndEmit(

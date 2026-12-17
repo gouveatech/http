@@ -60,5 +60,5 @@ Local environment: Windows, PHP 8.5.13, Composer 2.9.5.
 ## Publication record
 
 - Release documentation commit: `caa27f3def185970f5f816efff54e8eaab0c6091`.
-- Report's initial publication commit: to be recorded in a follow-up documentation-only update.
+- Report's initial publication commit: `9e754cb2cd1faae22c29991ddb4777f0bf70369a` (documentation-only).
 - Packagist installation, automatic update verification, and public integration remain pending owner registration.

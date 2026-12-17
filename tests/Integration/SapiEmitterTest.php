@@ -54,6 +54,14 @@ final class SapiEmitterTest extends TestCase
         }
     }
 
+    /** @return iterable<string, array{string}> */
+    public static function numericHeaderNames(): iterable
+    {
+        foreach (['123', '0', '-1'] as $name) {
+            yield $name => [$name];
+        }
+    }
+
     #[DataProvider('locationStatuses')]
     public function testActualSapiKeepsStatusesWithLocationWithoutFollowingRedirects(int $status): void
     {
@@ -118,6 +126,15 @@ final class SapiEmitterTest extends TestCase
             self::assertCompleted($response);
             self::assertSame($expected, $response['body'], $case);
         }
+    }
+
+    #[DataProvider('numericHeaderNames')]
+    public function testActualSapiRejectsNumericHeaderNamesAsBadRequests(string $name): void
+    {
+        $response = self::server()->requestWithRawHeader('/?case=sapi-request', $name);
+
+        self::assertSame(400, $response['status'], 'Header name: ' . $name);
+        self::assertSame('Bad Request', $response['body'], 'Header name: ' . $name);
     }
 
     private static function server(): SapiTestServer

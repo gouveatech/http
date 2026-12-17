@@ -11,9 +11,38 @@ $emitterSource = getenv('GT_HTTP_TEST_EMITTER_SOURCE');
 if (is_string($emitterSource) && $emitterSource !== '' && is_file($emitterSource)) {
     require $emitterSource;
 }
+$requestFactorySource = getenv('GT_HTTP_TEST_REQUEST_FACTORY_SOURCE');
+if (is_string($requestFactorySource) && $requestFactorySource !== '' && is_file($requestFactorySource)) {
+    require $requestFactorySource;
+}
 
 $case = is_string($_GET['case'] ?? null) ? $_GET['case'] : '';
 $factory = new Psr17Factory();
+
+if ($case === 'sapi-request') {
+    $application = new GouveaTech\Core\Application\Application(new GouveaTech\Core\Config\ConfigRepository());
+    $provider = new GouveaTech\Http\Provider\HttpServiceProvider(
+        configureRoutes: static function (
+            GouveaTech\Http\Routing\Router $router,
+            GouveaTech\Core\Container\Container $container,
+        ): void {
+            $responses = $container->get(GouveaTech\Http\Factory\ResponseFactory::class);
+            $router->get('/', static fn () => $responses->text('ok'));
+        },
+    );
+    $application->registerProvider($provider);
+    $application->boot();
+    try {
+        $provider->kernel()->handleGlobalsAndEmit(
+            $application->container()->get(GouveaTech\Http\Factory\SapiRequestFactory::class),
+            $application->container()->get(SapiResponseEmitter::class),
+        );
+    } finally {
+        $application->shutdown();
+    }
+    exit;
+}
+
 $response = null;
 
 if ($case === 'ready') {

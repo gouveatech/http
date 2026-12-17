@@ -16,6 +16,8 @@ $router->group('/api/v1', static function (RouteGroup $routes): void {
 $url = $router->url('users.show', ['id' => '42'], ['tab' => 'profile']);
 ```
 
+Register routes and their per-route middleware during application setup, before boot. Route objects returned by registration remain mutable after boot, including through `Router::routes()`; changing their middleware after boot can affect later requests. Treat route definitions as startup configuration and do not mutate them during request handling.
+
 Parameter constraints can be added with `where`, `whereNumber`, `whereAlpha`, and `whereSlug`. A matched request receives a string parameter map at `Route::ATTRIBUTE_PARAMETERS` and the route name at `Route::ATTRIBUTE_NAME`.
 
 ## Precedence and conflicts

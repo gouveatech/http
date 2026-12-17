@@ -82,6 +82,39 @@ final class SapiTestServer
         return $response;
     }
 
+    /** @return array{status: int, headers: array<string, list<string>>, body: string} */
+    public function requestWithRawHeader(string $path, string $name, string $value = 'x'): array
+    {
+        if (preg_match("/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/D", $name) !== 1
+            || preg_match('/[\x00-\x1f\x7f]/', $value) === 1
+        ) {
+            throw new RuntimeException('The raw SAPI test header is malformed.');
+        }
+        $port = parse_url($this->baseUrl, PHP_URL_PORT);
+        if (!is_int($port)) {
+            throw new RuntimeException('Could not determine the private SAPI test server port.');
+        }
+        $socket = stream_socket_client('tcp://127.0.0.1:' . $port, $errorCode, $errorMessage, 2.0);
+        if ($socket === false) {
+            throw new RuntimeException('Could not connect to the private SAPI test server: ' . $errorMessage, $errorCode);
+        }
+        stream_set_timeout($socket, 3);
+        $request = 'GET ' . $path . " HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n"
+            . $name . ': ' . $value . "\r\n\r\n";
+        $written = fwrite($socket, $request);
+        if ($written !== strlen($request)) {
+            fclose($socket);
+            throw new RuntimeException('Could not write the complete raw SAPI test request.');
+        }
+        $rawResponse = stream_get_contents($socket);
+        fclose($socket);
+        if (!is_string($rawResponse)) {
+            throw new RuntimeException('The private PHP SAPI test server returned no HTTP response.');
+        }
+
+        return $this->parseRawResponse($rawResponse);
+    }
+
     public function close(): void
     {
         $this->stopProcess();
@@ -146,6 +179,34 @@ final class SapiTestServer
         }
 
         return ['status' => $status, 'headers' => $headers, 'body' => $body === false ? '' : $body];
+    }
+
+    /** @return array{status: int, headers: array<string, list<string>>, body: string} */
+    private function parseRawResponse(string $rawResponse): array
+    {
+        $separator = strpos($rawResponse, "\r\n\r\n");
+        if ($separator === false) {
+            throw new RuntimeException('The private PHP SAPI test server returned a malformed HTTP response.');
+        }
+        $headerLines = explode("\r\n", substr($rawResponse, 0, $separator));
+        if (preg_match('~^HTTP/\S+\s+(\d{3})\b~', array_shift($headerLines) ?? '', $matches) !== 1) {
+            throw new RuntimeException('The private PHP SAPI test server returned no HTTP status.');
+        }
+        $headers = [];
+        foreach ($headerLines as $line) {
+            $headerSeparator = strpos($line, ':');
+            if ($headerSeparator === false) {
+                continue;
+            }
+            $headerName = strtolower(substr($line, 0, $headerSeparator));
+            $headers[$headerName][] = trim(substr($line, $headerSeparator + 1));
+        }
+
+        return [
+            'status' => (int) $matches[1],
+            'headers' => $headers,
+            'body' => substr($rawResponse, $separator + 4),
+        ];
     }
 
     private function stopProcess(): void

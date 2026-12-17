@@ -24,14 +24,17 @@ $responses->json(['status' => 'ok']);
 $responses->text('Accepted', 202);
 $responses->empty(204);
 $responses->redirect('/account', 303);
+$responses->redirect('/docs#introduction');
 $responses->stream($stream, 200, 'application/octet-stream');
 $responses->download($stream, 'report.csv', 'text/csv');
 ```
 
-JSON encoding uses `JSON_THROW_ON_ERROR`. Redirects are same-origin relative paths only, with bounded length. The path rejects malformed or ambiguous encodings, encoded separators and controls; the query may contain encoded separators or controls such as `%2F` and `%0A`. Raw controls, malformed percent escapes, fragments, and external locations are rejected. Downloads use a sanitized fallback filename and RFC 5987 `filename*` value. Response header validation is also enforced by the PSR-7 implementation and emitter.
+JSON encoding uses `JSON_THROW_ON_ERROR`. Redirects are same-origin relative paths only, with bounded length. The path rejects malformed or ambiguous encodings, encoded separators and controls; the query may contain encoded separators or controls such as `%2F` and `%0A`. A local fragment is supported and validated separately from the path and query; malformed escapes and encoded controls in a fragment are rejected. Raw controls, malformed percent escapes, and external locations are rejected. Downloads use a sanitized fallback filename and RFC 5987 `filename*` value. Response header validation is also enforced by the PSR-7 implementation and emitter.
 
 ## SAPI emission
 
 Use `HttpKernel::handleGlobalsAndEmit()` from a front controller. It parses, dispatches, and emits inside one Core work unit. `handleAndEmit()` does the same for an already built request. `handle()` returns the response without emitting it; the caller owns the response lifetime after the request scope ends, so response bodies backed by scoped resources should be emitted through one of the in-scope methods.
 
-The emitter does not run after output has started. If PHP reports headers already sent, it raises a runtime exception instead of silently producing a malformed response. Seekable response bodies are rewound before emission. A non-seekable body is emitted from its current cursor because it cannot be repositioned; callers must provide it at the intended start position. If output fails after headers or part of the body have been sent, the exception propagates and the package does not attempt a second response. Keep `display_errors` disabled in production so host-level failures cannot expose paths or stack traces.
+The emitter does not run after output has started. If PHP reports headers already sent, it raises a runtime exception instead of silently producing a malformed response. Seekable response bodies are rewound before emission. A non-seekable body is emitted from its current cursor because it cannot be repositioned; callers must provide it at the intended start position. For an HTTP `206 Partial Content` response, the application must provide a stream containing only the bytes for the requested range. The emitter rewinds seekable streams, so positioning a complete stream at the range start does not implement byte ranges. Automatic `Range` or `Content-Range` handling is not provided.
+
+A seekable stream can still fail while rewinding. Because the emitter sends the status and headers before rewinding, this failure may occur after response headers have been sent; the package cannot reliably replace that response with a second error response. If output fails after headers or part of the body have been sent, the exception propagates and the package does not attempt a second response. Keep `display_errors` disabled in production so host-level failures cannot expose paths or stack traces.

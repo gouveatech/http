@@ -25,7 +25,7 @@ The web server and PHP runtime are assumed to enforce their configured connectio
 | Path traversal or ambiguous encoded separators | Reject dot segments, encoded slash/backslash, malformed escapes, controls, invalid UTF-8, repeated separators, and second-level escapes | Confirm proxy/web-server path normalization matches the application assumptions |
 | Method confusion | No method-override behavior; supported methods are explicit; `Allow`, HEAD, OPTIONS, 404, and 405 behavior is deterministic | Add application-specific method policy where needed |
 | Header injection / response splitting | Header token and control validation before emission; safe redirect helper | Do not write raw headers outside the emitter or reflect untrusted values |
-| Open redirect | Redirect helper rejects absolute, scheme-relative, malformed, and encoded separator/control paths | Validate any custom redirect implementation |
+| Open redirect | Redirect helper rejects absolute, scheme-relative, malformed, and encoded separator/control paths; local fragments are validated separately | Validate any custom redirect implementation |
 | Memory exhaustion from request parsing | Body/header/tree/upload limits and bounded stream read | Align web-server limits; limits are configurable |
 | Internal exception disclosure | Generic production 500; safe `HttpException` messages are explicit | Keep debug disabled and reporter logs access-controlled |
 | Cross-request service leakage | One Core `HTTP_REQUEST` scope per dispatch; Core clears scoped services on return or exception; emission may remain within scope | Do not store per-request data in singleton application services |

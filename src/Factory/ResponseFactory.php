@@ -87,15 +87,29 @@ final class ResponseFactory
         }
         if (strlen($location) > 2048
             || preg_match('/[\x00-\x20\x7f\\\\]/', $location) === 1
-            || str_contains($location, '#')
-            || preg_match('/%(?![a-f0-9]{2})/i', $location) === 1
             || !str_starts_with($location, '/')
             || str_starts_with($location, '//')
         ) {
             throw new InvalidArgumentException('Redirect location must be a safe origin-relative URL.');
         }
 
-        $path = explode('?', $location, 2)[0];
+        $fragmentPosition = strpos($location, '#');
+        $beforeFragment = $fragmentPosition === false ? $location : substr($location, 0, $fragmentPosition);
+        $fragment = $fragmentPosition === false ? null : substr($location, $fragmentPosition + 1);
+        if ($fragment !== null && (str_contains($fragment, '#')
+            || !$this->hasValidPercentEncoding($fragment)
+            || preg_match('/%(?:0[0-9a-f]|1[0-9a-f]|7f)/i', $fragment) === 1
+        )) {
+            throw new InvalidArgumentException('Redirect fragment contains an invalid or unsafe escape.');
+        }
+
+        $queryPosition = strpos($beforeFragment, '?');
+        $path = $queryPosition === false ? $beforeFragment : substr($beforeFragment, 0, $queryPosition);
+        $query = $queryPosition === false ? null : substr($beforeFragment, $queryPosition + 1);
+        if ($query !== null && !$this->hasValidPercentEncoding($query)) {
+            throw new InvalidArgumentException('Redirect query contains an invalid percent escape.');
+        }
+
         try {
             RoutePath::requestTarget($path);
         } catch (BadRequestException $failure) {
@@ -183,5 +197,10 @@ final class ResponseFactory
     private function validMediaType(string $mediaType): bool
     {
         return preg_match("~^[!#$%&'*+.^_`|a-zA-Z0-9-]+/[!#$%&'*+.^_`|a-zA-Z0-9-]+$~D", $mediaType) === 1;
+    }
+
+    private function hasValidPercentEncoding(string $value): bool
+    {
+        return preg_match('/%(?![a-f0-9]{2})/i', $value) !== 1;
     }
 }

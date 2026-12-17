@@ -50,13 +50,35 @@ final class ResponseAndSapiTest extends TestCase
     {
         self::assertSame('/welcome', $this->responses->redirect('/welcome')->getHeaderLine('Location'));
 
-        foreach (['//outside.example', 'https://outside.example', "/ok\r\nX-Evil: yes", '/bad%zz', '/%2f%2fevil', '/%252f%252fevil'] as $location) {
+        foreach ([
+            '//outside.example',
+            'https://outside.example',
+            "/ok\r\nX-Evil: yes",
+            "/ok\0bad",
+            '/bad%zz',
+            '/bad?query=%zz',
+            '/bad#fragment=%zz',
+            '/bad#first#second',
+            '/bad#encoded%0Acontrol',
+            '/a/../b',
+            '/a//b',
+            '/%2f%2fevil',
+            '/%252f%252fevil',
+            "/back\\slash",
+        ] as $location) {
             try {
                 $this->responses->redirect($location);
                 self::fail('Unsafe redirect was accepted: ' . $location);
             } catch (InvalidArgumentException) {
                 self::assertTrue(true);
             }
+        }
+    }
+
+    public function testRedirectAcceptsSafeLocalFragments(): void
+    {
+        foreach (['/docs#secao', '/docs?lang=pt#introducao', '/account#profile'] as $location) {
+            self::assertSame($location, $this->responses->redirect($location)->getHeaderLine('Location'));
         }
     }
 
@@ -90,7 +112,7 @@ final class ResponseAndSapiTest extends TestCase
         self::assertSame('/api/items', (string) $request->getUri());
     }
 
-    public function testEmptyJsonBodyIsAbsentAndNumericRequestHeaderIsRejectedSafely(): void
+    public function testEmptyJsonBodyIsAbsent(): void
     {
         $empty = $this->requests->fromArrays(
             ['REQUEST_METHOD' => 'DELETE', 'REQUEST_URI' => '/api/items'],
@@ -98,9 +120,21 @@ final class ResponseAndSapiTest extends TestCase
             body: '',
         );
         self::assertNull($empty->getParsedBody());
+    }
 
-        $this->expectException(BadRequestException::class);
-        $this->requests->fromArrays(['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/'], [123 => 'invalid-field']);
+    public function testSapiRejectsCanonicalNumericHeaderNames(): void
+    {
+        foreach ([123, 0, -1] as $name) {
+            try {
+                $this->requests->fromArrays(
+                    ['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/'],
+                    [$name => 'invalid-field'],
+                );
+                self::fail('Numeric request header name was accepted: ' . $name);
+            } catch (BadRequestException) {
+                self::assertTrue(true);
+            }
+        }
     }
 
     public function testSapiRejectsInvalidJsonAndPathTraversal(): void

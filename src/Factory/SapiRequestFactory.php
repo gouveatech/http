@@ -175,7 +175,7 @@ final class SapiRequestFactory
         $safe = [];
         $total = 0;
         foreach ($headers as $name => $value) {
-            if (!is_string($name)) {
+            if (!is_string($name) || $name === (string) (int) $name) {
                 throw new BadRequestException();
             }
             if (preg_match("/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/D", $name) !== 1) {

@@ -82,6 +82,17 @@ final class RouterTest extends TestCase
         self::assertSame('', (string) $response->getBody());
     }
 
+    public function testExplicitHeadRouteTakesPrecedenceOverStaticGetFallback(): void
+    {
+        $this->router->head('/{name}', fn () => $this->responses->text('', 200, ['X-Selected-Route' => 'head']));
+        $this->router->get('/login', fn () => $this->responses->text('login', 200, ['X-Selected-Route' => 'get']));
+
+        $response = $this->router->handle($this->factory->createServerRequest('HEAD', 'http://localhost/login'));
+
+        self::assertSame('head', $response->getHeaderLine('X-Selected-Route'));
+        self::assertSame('', (string) $response->getBody());
+    }
+
     public function testOptionsIsAutomaticAndReportsAllowedMethods(): void
     {
         $this->router->get('/status', fn () => $this->responses->empty());
@@ -116,6 +127,24 @@ final class RouterTest extends TestCase
 
         self::assertSame(400, $this->router->handle($request)->getStatusCode());
         self::assertSame(400, $this->router->handle($invalidUtf8)->getStatusCode());
+    }
+
+    public function testRepeatedTrailingAndInteriorSeparatorsAreRejected(): void
+    {
+        foreach (['/echo//', '/echo///', '/echo//tail'] as $path) {
+            try {
+                $this->router->get($path, fn () => $this->responses->empty());
+                self::fail('A route with repeated separators was accepted: ' . $path);
+            } catch (InvalidRouteException) {
+                self::assertTrue(true);
+            }
+        }
+
+        $this->router->get('/echo', fn () => $this->responses->text('ok'));
+        foreach (['/echo//', '/echo///'] as $target) {
+            self::assertSame(400, $this->router->handle($this->factory->createServerRequest('GET', 'http://localhost' . $target))->getStatusCode());
+        }
+        self::assertSame('ok', (string) $this->router->handle($this->factory->createServerRequest('GET', 'http://localhost/echo/'))->getBody());
     }
 
     public function testNamedUrlRejectsValuesThatWouldCreateAmbiguousOrInvalidPaths(): void

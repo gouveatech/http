@@ -21,6 +21,9 @@ final class RoutePath
             throw new InvalidRouteException('Route paths must be safe origin-relative paths without a query or fragment.');
         }
 
+        if ($path !== '/' && str_ends_with($path, '//')) {
+            throw new InvalidRouteException('Repeated path separators are not allowed.');
+        }
         $canonical = $path === '/' ? '/' : rtrim($path, '/');
         $rawSegments = $canonical === '/' ? [] : explode('/', substr($canonical, 1));
         $segments = [];
@@ -74,6 +77,9 @@ final class RoutePath
 
         $path = explode('?', $target, 2)[0];
         if ($path === '' || !str_starts_with($path, '/')) {
+            throw new BadRequestException();
+        }
+        if ($path !== '/' && str_ends_with($path, '//')) {
             throw new BadRequestException();
         }
         $canonical = $path === '/' ? '/' : rtrim($path, '/');

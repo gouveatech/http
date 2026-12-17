@@ -7,6 +7,7 @@ namespace GouveaTech\Http\Emitter;
 use Closure;
 use InvalidArgumentException;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\StreamInterface;
 use RuntimeException;
 
 /** Streams a PSR-7 response through the active PHP SAPI without buffering the body. */
@@ -44,6 +45,8 @@ final class SapiResponseEmitter
 
         $headers = [];
         foreach ($response->getHeaders() as $name => $values) {
+            // PHP casts numeric-string array keys to integers, but the HTTP token is still textual.
+            $name = (string) $name;
             if (preg_match("/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/D", $name) !== 1) {
                 throw new InvalidArgumentException('HTTP response header name is invalid.');
             }
@@ -58,19 +61,27 @@ final class SapiResponseEmitter
             }
         }
 
-        ($this->sendStatus)($status);
         foreach ($headers as $header) {
             ($this->sendHeader)($header, false);
         }
+        // Location and WWW-Authenticate can make PHP choose an implicit status. Set the
+        // response status after headers so the PSR-7 status remains authoritative.
+        ($this->sendStatus)($status);
 
         if ($requestMethod === 'HEAD' || $this->bodyMustBeEmpty($status)) {
             return;
         }
 
         $body = $response->getBody();
+        if ($body->isSeekable()) {
+            $body->rewind();
+        }
         while (!$body->eof()) {
             $chunk = $body->read(8192);
             if ($chunk === '') {
+                if ($this->bodyReachedEof($body)) {
+                    break;
+                }
                 throw new RuntimeException('The response body stream stopped before reaching EOF.');
             }
             ($this->write)($chunk);
@@ -80,5 +91,10 @@ final class SapiResponseEmitter
     private function bodyMustBeEmpty(int $status): bool
     {
         return ($status >= 100 && $status < 200) || in_array($status, [204, 205, 304], true);
+    }
+
+    private function bodyReachedEof(StreamInterface $body): bool
+    {
+        return $body->eof();
     }
 }

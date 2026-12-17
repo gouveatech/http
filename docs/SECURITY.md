@@ -10,9 +10,9 @@
 
 ## Paths and redirects
 
-Path matching rejects traversal segments, repeated separators, encoded slash/backslash, malformed escapes, invalid UTF-8, controls, and ambiguous double encoding. Keep routing behind a web server that preserves the original request target; proxy normalization can change which bytes reach PHP.
+Path matching rejects traversal segments, repeated separators (including more than one trailing slash), encoded slash/backslash, malformed escapes, invalid UTF-8, controls, and ambiguous double encoding. One trailing slash is canonicalized. Keep routing behind a web server that preserves the original request target; proxy normalization can change which bytes reach PHP.
 
-Redirect helpers accept same-origin relative paths only. Do not bypass the helper with untrusted Location header values.
+Redirect helpers accept same-origin relative paths only. Query strings are validated separately from paths, so encoded query data such as `%2F` is allowed while path ambiguity, raw controls, malformed escapes, fragments, and external locations remain rejected. Do not bypass the helper with untrusted Location header values.
 
 ## Exceptions and headers
 

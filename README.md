@@ -10,7 +10,7 @@ PSR-based HTTP infrastructure for applications built on the GouveaTech PHP Frame
 
 ## Installation
 
-The package is being prepared for its first independent audit. After its initial Packagist publication, install it with:
+Once the package is available on Packagist, install it with Composer:
 
 ```bash
 composer require gouveatech/http:^0.1
@@ -69,10 +69,11 @@ For a complete runnable application, see [`examples/web`](examples/web/README.md
 
 - Route declarations accept application-owned callables, PSR-15 handlers, or explicit `ControllerAction` service IDs and method names. There is no route-to-class autowiring.
 - The router supports one path segment per parameter. It does not implement optional, wildcard, host-based, or regular-expression path syntax beyond per-parameter constraints.
-- Trailing slashes are canonicalized. Repeated separators, malformed percent escapes, encoded separators, dot segments, control characters, invalid UTF-8, and ambiguous double encoding are rejected.
+- One trailing slash is canonicalized. Repeated separators in paths, malformed percent escapes, encoded path separators, dot segments, control characters, invalid UTF-8, and ambiguous double encoding are rejected.
 - The SAPI adapter accepts origin-form request targets and the `OPTIONS *` form. It does not implement proxy trust configuration, method override, sessions, or application authentication.
 - Request body limit defaults to 2 MiB; total normalized header data defaults to 16 KiB; at most 20 uploads and bounded input trees are accepted.
-- The in-memory catalog in the example is synthetic and resets when the demo process restarts. It is not a persistence implementation.
+- The web example uses synthetic in-memory data that is recreated on every request; changes made by one request are not available to the next. It is not a persistence implementation.
+- The initial release supports deployment at the web server document root. Installation under a URL subdirectory is not supported because the router has no configurable base path.
 - Forwarded headers are removed. Host data remains request input and must not be used to construct trusted absolute URLs. Configure trusted proxy and host handling in the hosting application.
 
 See [Architecture](docs/ARCHITECTURE.md), [HTTP](docs/HTTP.md), [Routing](docs/ROUTING.md), [Middleware](docs/MIDDLEWARE.md), and [Security](docs/SECURITY.md).

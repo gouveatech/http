@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace GouveaTech\Http\Factory;
 
+use GouveaTech\Http\Exception\BadRequestException;
+use GouveaTech\Http\Support\RoutePath;
 use InvalidArgumentException;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -85,13 +87,19 @@ final class ResponseFactory
         }
         if (strlen($location) > 2048
             || preg_match('/[\x00-\x20\x7f\\\\]/', $location) === 1
-            || preg_match('/%(?![a-f0-9]{2})|%(?:2f|5c|0d|0a)/i', $location) === 1
+            || str_contains($location, '#')
+            || preg_match('/%(?![a-f0-9]{2})/i', $location) === 1
             || !str_starts_with($location, '/')
             || str_starts_with($location, '//')
-            || parse_url($location, PHP_URL_SCHEME) !== null
-            || parse_url($location, PHP_URL_HOST) !== null
         ) {
             throw new InvalidArgumentException('Redirect location must be a safe origin-relative URL.');
+        }
+
+        $path = explode('?', $location, 2)[0];
+        try {
+            RoutePath::requestTarget($path);
+        } catch (BadRequestException $failure) {
+            throw new InvalidArgumentException('Redirect path must be a safe origin-relative path.', 0, $failure);
         }
 
         $response = $this->responses->createResponse($status)->withHeader('Location', $location);

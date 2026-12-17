@@ -122,7 +122,7 @@ final class SapiRequestFactory
             throw new BadRequestException('Bad Request');
         }
 
-        if ($this->isJson($contentType)) {
+        if ($this->isJson($contentType) && $body !== '') {
             try {
                 $decoded = json_decode($body, true, 64, JSON_THROW_ON_ERROR);
             } catch (JsonException $failure) {
@@ -133,6 +133,14 @@ final class SapiRequestFactory
             }
             $request = $request->withParsedBody($decoded);
         }
+
+        // The PSR-7 server creator infers an HTTP scheme even without a trusted authority,
+        // producing values such as "http:/path". Keep the SAPI request URI origin-form;
+        // Host remains available only as an untrusted request header.
+        $request = $request->withUri(
+            $request->getUri()->withScheme('')->withUserInfo('')->withHost('')->withPort(null),
+            true,
+        );
 
         return $request;
     }
@@ -167,7 +175,9 @@ final class SapiRequestFactory
         $safe = [];
         $total = 0;
         foreach ($headers as $name => $value) {
-            $name = (string) $name;
+            if (!is_string($name)) {
+                throw new BadRequestException();
+            }
             if (preg_match("/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/D", $name) !== 1) {
                 throw new BadRequestException();
             }

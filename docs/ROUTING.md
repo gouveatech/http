@@ -20,11 +20,13 @@ Parameter constraints can be added with `where`, `whereNumber`, `whereAlpha`, an
 
 ## Precedence and conflicts
 
-Matching is deterministic:
+Matching is deterministic within each selected HTTP method:
 
 1. Routes with more path segments are considered first.
 2. At equal length, paths with more static segments are considered first; a static segment wins over a parameter at the same position.
 3. Remaining ties retain registration order.
+
+For a `HEAD` request, the router first searches all matching routes for an explicit `HEAD` route, then falls back to the best matching `GET` route. An explicit dynamic `HEAD` route can therefore be selected ahead of a static `GET` route; this method precedence is intentional.
 
 Two routes with the same method and the same static/parameter shape are rejected at registration, even if their parameter names or constraints differ. This avoids a match whose result changes with registration order. Different HTTP methods may share a path.
 

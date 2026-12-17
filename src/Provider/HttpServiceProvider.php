@@ -116,6 +116,7 @@ final class HttpServiceProvider implements ServiceProvider
         if ($this->router === null || $this->pipeline === null || $this->responses === null) {
             throw new RuntimeException('HTTP services were not registered before provider boot.');
         }
+        $this->pipeline->freeze();
         $errors = new ErrorHandlingMiddleware($this->responses, $this->debug, $this->reporter);
         $this->kernel = new HttpKernel($application, $this->pipeline, $this->router, $errors);
     }

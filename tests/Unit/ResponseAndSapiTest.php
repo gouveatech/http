@@ -50,7 +50,7 @@ final class ResponseAndSapiTest extends TestCase
     {
         self::assertSame('/welcome', $this->responses->redirect('/welcome')->getHeaderLine('Location'));
 
-        foreach (['//outside.example', 'https://outside.example', "/ok\r\nX-Evil: yes", '/bad%zz'] as $location) {
+        foreach (['//outside.example', 'https://outside.example', "/ok\r\nX-Evil: yes", '/bad%zz', '/%2f%2fevil', '/%252f%252fevil'] as $location) {
             try {
                 $this->responses->redirect($location);
                 self::fail('Unsafe redirect was accepted: ' . $location);
@@ -58,6 +58,20 @@ final class ResponseAndSapiTest extends TestCase
                 self::assertTrue(true);
             }
         }
+    }
+
+    public function testRedirectAcceptsRouterGeneratedQueryWithEncodedSlashAndQueryControls(): void
+    {
+        $router = new \GouveaTech\Http\Routing\Router(
+            $this->responses,
+            new \GouveaTech\Http\Routing\ControllerResolver(new \GouveaTech\Core\Container\Container()),
+        );
+        $router->get('/login', fn () => $this->responses->empty())->name('login');
+        $url = $router->url('login', [], ['next' => '/account']);
+
+        self::assertSame('/login?next=%2Faccount', $url);
+        self::assertSame($url, $this->responses->redirect($url)->getHeaderLine('Location'));
+        self::assertSame('/login?note=%0A', $this->responses->redirect('/login?note=%0A')->getHeaderLine('Location'));
     }
 
     public function testSapiRequestParsesJsonAndDropsForwardedMetadata(): void
@@ -72,6 +86,21 @@ final class ResponseAndSapiTest extends TestCase
         self::assertFalse($request->hasHeader('X-Forwarded-Host'));
         self::assertSame('attacker.example', $request->getHeaderLine('Host'));
         self::assertSame('', $request->getUri()->getHost());
+        self::assertSame('', $request->getUri()->getScheme());
+        self::assertSame('/api/items', (string) $request->getUri());
+    }
+
+    public function testEmptyJsonBodyIsAbsentAndNumericRequestHeaderIsRejectedSafely(): void
+    {
+        $empty = $this->requests->fromArrays(
+            ['REQUEST_METHOD' => 'DELETE', 'REQUEST_URI' => '/api/items'],
+            ['Content-Type' => 'application/json'],
+            body: '',
+        );
+        self::assertNull($empty->getParsedBody());
+
+        $this->expectException(BadRequestException::class);
+        $this->requests->fromArrays(['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/'], [123 => 'invalid-field']);
     }
 
     public function testSapiRejectsInvalidJsonAndPathTraversal(): void

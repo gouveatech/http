@@ -10,9 +10,9 @@ Requests, responses, URIs, streams, headers, and uploaded files follow PSR-7. Re
 
 `SapiRequestFactory::fromGlobals()` reads PHP SAPI globals and at most the configured request body limit plus one byte. Defaults are 2 MiB for the body, 16 KiB for normalized headers, 20 uploaded files, and bounded query/form/cookie array trees. Configure a larger limit only when the hosting environment has matching request limits.
 
-The adapter validates the method, request target, content length, headers, JSON body, and uploaded-file structure. Malformed JSON, scalar JSON values, unsafe paths, malformed upload metadata, and oversized input raise safe HTTP exceptions. Form and multipart parsed bodies come from PHP's SAPI-parsed `$_POST`; uploaded files come from `$_FILES`.
+The adapter validates the method, request target, content length, headers, JSON body, and uploaded-file structure. Malformed non-empty JSON, scalar JSON values, unsafe paths, malformed upload metadata, and oversized input raise safe HTTP exceptions. An empty JSON body is treated as no parsed body. Form and multipart parsed bodies come from PHP's SAPI-parsed `$_POST`; uploaded files come from `$_FILES`.
 
-Forwarded headers and `X-Forwarded-*` are removed. The adapter does not determine whether the application is behind a trusted proxy. Host is request data and must not be treated as a trusted origin. Method override headers have no effect.
+Forwarded headers and `X-Forwarded-*` are removed. The adapter does not determine whether the application is behind a trusted proxy. Host is request data and must not be treated as a trusted origin. The PSR-7 request URI remains origin-form (for example, `/items?sort=name`); it does not infer a scheme or authority from Host. Method override headers have no effect.
 
 `fromArrays()` accepts trusted SAPI-shaped arrays for integration adapters and tests. Do not pass raw application payloads as the server array.
 
@@ -28,10 +28,10 @@ $responses->stream($stream, 200, 'application/octet-stream');
 $responses->download($stream, 'report.csv', 'text/csv');
 ```
 
-JSON encoding uses `JSON_THROW_ON_ERROR`. Redirects are same-origin relative paths only, with bounded length and rejected malformed or encoded path separators/control characters. Downloads use a sanitized fallback filename and RFC 5987 `filename*` value. Response header validation is also enforced by the PSR-7 implementation and emitter.
+JSON encoding uses `JSON_THROW_ON_ERROR`. Redirects are same-origin relative paths only, with bounded length. The path rejects malformed or ambiguous encodings, encoded separators and controls; the query may contain encoded separators or controls such as `%2F` and `%0A`. Raw controls, malformed percent escapes, fragments, and external locations are rejected. Downloads use a sanitized fallback filename and RFC 5987 `filename*` value. Response header validation is also enforced by the PSR-7 implementation and emitter.
 
 ## SAPI emission
 
 Use `HttpKernel::handleGlobalsAndEmit()` from a front controller. It parses, dispatches, and emits inside one Core work unit. `handleAndEmit()` does the same for an already built request. `handle()` returns the response without emitting it; the caller owns the response lifetime after the request scope ends, so response bodies backed by scoped resources should be emitted through one of the in-scope methods.
 
-The emitter does not run after output has started. If PHP reports headers already sent, it raises a runtime exception instead of silently producing a malformed response.
+The emitter does not run after output has started. If PHP reports headers already sent, it raises a runtime exception instead of silently producing a malformed response. Seekable response bodies are rewound before emission. A non-seekable body is emitted from its current cursor because it cannot be repositioned; callers must provide it at the intended start position. If output fails after headers or part of the body have been sent, the exception propagates and the package does not attempt a second response. Keep `display_errors` disabled in production so host-level failures cannot expose paths or stack traces.

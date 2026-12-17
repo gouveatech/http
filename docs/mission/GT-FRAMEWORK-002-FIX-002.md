@@ -95,5 +95,6 @@ Local environment: Windows, PHP 8.5.13, Composer 2.9.5.
 ## Publication record
 
 - Code-fix commit: `8ecd2cfa65b200aa2904da49baa5f27952a72e40`.
-- Report publication commit: will be recorded in a subsequent documentation-only update after this report is committed.
+- Initial report publication commit: `a01570ee981fc19c30c63fafa6ad95b9ef3283a2` (documentation-only).
+- Final report metadata update: a separate documentation-only commit records the initial publication SHA above.
 - No tag, release, or Packagist version was created.

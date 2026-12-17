@@ -72,5 +72,6 @@ Local environment: Windows, PHP 8.5.13, Composer 2.9.5.
 - Release documentation commit: `caa27f3def185970f5f816efff54e8eaab0c6091`.
 - Report's initial publication commit: `9e754cb2cd1faae22c29991ddb4777f0bf70369a` (documentation-only).
 - Previous report metadata commit: `b3464147a47462a13f117f590c89698c90efa8ba` (documentation-only; CI run `50134045814`, 11/11 jobs passed).
-- Release CI run: `50131862075`, 11/11 jobs passed. The final report closeout commit and its CI result are recorded in the mission completion record.
+- Release CI run: `50131862075`, 11/11 jobs passed.
+- Public homologation closeout report commit: `5e2bf4ccd6adb4a6000c63c2156d4ae5abfd4aba`; CI run [`50138573515`](https://github.com/gouveatech/http/actions/runs/50138573515), 11/11 jobs passed.
 - Packagist v0.1.0, automatic update, independent installation, and CLI/SAPI integration are confirmed. The stable release remains the latest GitHub release.

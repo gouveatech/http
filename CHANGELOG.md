@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here.
 
+## 0.2.3 - 2026-12-28
+
+- Make the public archive comparison independent of Windows `core.autocrlf` so the Packagist ZIP is checked consistently on Windows and Ubuntu.
+- Preserve the installed-example correction from 0.2.1 and the source-available terms introduced in 0.2.0.
+
 ## 0.2.2 - 2026-12-28
 
 - Correct the public Packagist regression workflow so runner temporary paths are resolved in step scope and release tags can execute the full consumer matrix.

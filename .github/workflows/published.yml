@@ -108,7 +108,7 @@ jobs:
           '
           php -r '$manifest = json_decode(file_get_contents("vendor/gouveatech/http/composer.json"), true); if (($manifest["license"] ?? null) !== "(MIT AND LicenseRef-GouveaTech-Source-Available-1.0)") exit(1); echo $manifest["license"], PHP_EOL;'
           mkdir ../archive
-          git -C ../release archive --format=tar "$RELEASE_SHA" | tar -xf - -C ../archive
+          git -c core.autocrlf=false -C ../release archive --format=tar "$RELEASE_SHA" | tar -xf - -C ../archive
           diff -r ../archive vendor/gouveatech/http
           composer dump-autoload
           vendor/bin/phpunit --configuration phpunit.xml.dist --fail-on-skipped --fail-on-warning --fail-on-risky --log-junit phpunit-standard.xml

@@ -2,7 +2,7 @@
   "name": "gouveatech/http",
   "description": "A PSR-based HTTP layer for the GouveaTech PHP Framework, including SAPI integration, routing, middleware, and response emission.",
   "type": "library",
-  "license": "MIT",
+  "license": "(MIT AND LicenseRef-GouveaTech-Source-Available-1.0)",
   "keywords": ["http", "psr-7", "psr-15", "psr-17", "router", "middleware", "framework"],
   "homepage": "https://github.com/gouveatech/http",
   "authors": [
@@ -18,7 +18,7 @@
   },
   "require": {
     "php": ">=8.1 <8.6",
-    "gouveatech/core": "^0.1.0",
+    "gouveatech/core": "^0.2.1",
     "nyholm/psr7": "^1.8.2",
     "nyholm/psr7-server": "^1.1",
     "psr/container": "^2.0",

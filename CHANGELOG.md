@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## 0.2.0 - 2026-12-27
+
+- Apply the approved GouveaTech source-available license terms. The published 0.1.0 release remains under its original terms.
+- Update the Core integration requirement to the public `^0.2.1` series and the Composer install guidance to `^0.2`.
+- No PHP API or runtime requirements changed.
+
 ## [0.1.0] - 2026-12-17
 
 First stable public release of the GouveaTech HTTP layer, licensed under MIT.

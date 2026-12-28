@@ -2,23 +2,23 @@
 
 PSR-based HTTP infrastructure for applications built on the GouveaTech PHP Framework. It provides bounded SAPI request creation, PSR-7 response helpers, routing, PSR-15 middleware, response emission, and a service provider integrated with GouveaTech Core.
 
-The first stable public release is `0.1.0`.
+The `0.1.0` release was the first stable public version. Version `0.2.0` is the current source-available release; `0.1.0` remains under its original MIT terms.
 
 ## Requirements
 
 - PHP `>=8.1 <8.6` (PHP 8.1 through 8.5)
 - Composer 2
-- `gouveatech/core` `^0.1.0`
+- `gouveatech/core` `^0.2.1`
 
 ## Installation
 
 Install the package with Composer:
 
 ```bash
-composer require gouveatech/http:^0.1.0
+composer require gouveatech/http:^0.2
 ```
 
-Composer resolves `gouveatech/http` and its `gouveatech/core` dependency from Packagist. This package does not use a path repository or a local Core copy. The package license is MIT; see [LICENSE](LICENSE).
+Composer resolves `gouveatech/http` and its `gouveatech/core` dependency from Packagist. This package does not use a path repository or a local Core copy. Version `0.2.0` is source-available under the terms in [LICENSE](LICENSE); the published `0.1.0` release remains MIT.
 
 ## Quick start
 
@@ -105,4 +105,4 @@ The `check` script runs platform validation, PHP lint, PHPUnit, PHPStan, and the
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Version 0.2.0 is source-available under the MIT License, Commons Clause 1.0 and GouveaTech Commercial Integration and Attribution Addendum 1.0. It permits free use, study, modification, redistribution and integration into commercial software and paid SaaS products with substantial independent functionality, including where the package contributes substantially to product value. Selling or hosting the Software itself, or a substantially equivalent renamed or mechanically modified package, remains restricted. Preserve original notices and identify authorship accurately. The published 0.1.0 release remains under its original terms. This is not an OSI-approved Open Source license. See [LICENSE](LICENSE).

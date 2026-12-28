@@ -18,9 +18,6 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
         php: ['8.1', '8.2', '8.3', '8.4', '8.5']
-    env:
-      COMPOSER_HOME: ${{ runner.temp }}/composer-home
-      COMPOSER_CACHE_DIR: ${{ runner.temp }}/composer-cache
     steps:
       - name: Check out the annotated release tag
         uses: actions/checkout@v5
@@ -41,6 +38,8 @@ jobs:
         shell: bash
         env:
           RELEASE_VERSION: ${{ github.ref_name }}
+          COMPOSER_HOME: ${{ runner.temp }}/composer-home
+          COMPOSER_CACHE_DIR: ${{ runner.temp }}/composer-cache
         run: |
           set -euo pipefail
           for attempt in {1..18}; do
@@ -120,6 +119,9 @@ jobs:
 
       - name: Verify runtime-only autoload
         shell: bash
+        env:
+          COMPOSER_HOME: ${{ runner.temp }}/composer-home
+          COMPOSER_CACHE_DIR: ${{ runner.temp }}/composer-cache
         run: |
           set -euo pipefail
           cd consumer

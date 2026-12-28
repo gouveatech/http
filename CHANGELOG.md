@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here.
 
+## 0.2.2 - 2026-12-28
+
+- Correct the public Packagist regression workflow so runner temporary paths are resolved in step scope and release tags can execute the full consumer matrix.
+- Preserve the source-available terms introduced in 0.2.0 and the installed-example correction from 0.2.1.
+
 ## 0.2.1 - 2026-12-28
 
 - Fix the installed web example so it loads the consumer's Composer autoloader when run from `vendor/gouveatech/http`.

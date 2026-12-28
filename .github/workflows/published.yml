@@ -1,0 +1,139 @@
+name: Published package regression
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  published-consumer:
+    name: Packagist ${{ github.ref_name }} / PHP ${{ matrix.php }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        php: ['8.1', '8.2', '8.3', '8.4', '8.5']
+    env:
+      COMPOSER_HOME: ${{ runner.temp }}/composer-home
+      COMPOSER_CACHE_DIR: ${{ runner.temp }}/composer-cache
+    steps:
+      - name: Check out the annotated release tag
+        uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ github.ref_name }}
+          path: release
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: composer:v2
+
+      - name: Wait for the stable Packagist version
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..18}; do
+            if php -r '
+              $body = @file_get_contents("https://repo.packagist.org/p2/gouveatech/http.json");
+              $metadata = is_string($body) ? json_decode($body, true) : null;
+              foreach (($metadata["packages"]["gouveatech/http"] ?? []) as $package) {
+                  if (($package["version"] ?? null) === getenv("RELEASE_VERSION")) {
+                      exit(0);
+                  }
+              }
+              exit(1);
+            '; then
+              echo "Packagist indexed ${RELEASE_VERSION}."
+              exit 0
+            fi
+            if [[ "$attempt" == "18" ]]; then
+              echo "Packagist did not index ${RELEASE_VERSION} within the retry window." >&2
+              exit 1
+            fi
+            sleep 10
+          done
+
+      - name: Install HTTP exclusively from Packagist
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          test "$(git -C release cat-file -t "refs/tags/${RELEASE_VERSION}")" = tag
+          RELEASE_SHA="$(git -C release rev-parse "refs/tags/${RELEASE_VERSION}^{commit}")"
+          export RELEASE_SHA
+          VERSION="${RELEASE_VERSION#v}"
+          mkdir consumer
+          cp -R release/tests consumer/tests
+          cp release/phpunit.xml.dist consumer/
+          cat > consumer/composer.json <<JSON
+          {
+            "name": "gouveatech/http-published-consumer",
+            "description": "Isolated Packagist consumer for the HTTP release.",
+            "type": "project",
+            "license": "MIT",
+            "require": {"gouveatech/http": "${VERSION}"},
+            "require-dev": {"phpunit/phpunit": "^10.5"},
+            "autoload-dev": {"psr-4": {"GouveaTech\\\\Http\\\\Tests\\\\": "tests/"}},
+            "minimum-stability": "stable",
+            "prefer-stable": true,
+            "config": {"preferred-install": "dist", "allow-plugins": {}}
+          }
+          JSON
+          cd consumer
+          composer update --no-interaction --no-progress --prefer-dist
+          composer validate --strict
+          composer audit --locked
+          php -r '
+            $lock = json_decode(file_get_contents("composer.lock"), true);
+            foreach (($lock["packages"] ?? []) as $package) {
+                if (($package["name"] ?? null) === "gouveatech/http") {
+                    echo $package["version"], " ", $package["source"]["reference"], " ", $package["dist"]["reference"], PHP_EOL;
+                    exit(($package["version"] === getenv("RELEASE_VERSION")
+                        && $package["source"]["reference"] === getenv("RELEASE_SHA")
+                        && $package["dist"]["reference"] === getenv("RELEASE_SHA")) ? 0 : 1);
+                }
+            }
+            exit(1);
+          '
+          php -r '$manifest = json_decode(file_get_contents("vendor/gouveatech/http/composer.json"), true); if (($manifest["license"] ?? null) !== "(MIT AND LicenseRef-GouveaTech-Source-Available-1.0)") exit(1); echo $manifest["license"], PHP_EOL;'
+          mkdir ../archive
+          git -C ../release archive --format=tar "$RELEASE_SHA" | tar -xf - -C ../archive
+          diff -r ../archive vendor/gouveatech/http
+          composer dump-autoload
+          vendor/bin/phpunit --configuration phpunit.xml.dist --fail-on-skipped --fail-on-warning --fail-on-risky --log-junit phpunit-standard.xml
+          php vendor/gouveatech/http/examples/web/public/index.php
+          composer dump-autoload --classmap-authoritative
+          vendor/bin/phpunit --configuration phpunit.xml.dist --fail-on-skipped --fail-on-warning --fail-on-risky --log-junit phpunit-authoritative.xml
+          php vendor/gouveatech/http/examples/web/public/index.php
+
+      - name: Verify runtime-only autoload
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd consumer
+          composer install --no-dev --no-interaction --no-progress --prefer-dist
+          ! composer show --name-only --no-ansi | grep -Eq 'phpunit/phpunit'
+          php -r 'require "vendor/autoload.php"; if (!class_exists(\GouveaTech\Http\Routing\Router::class) || !class_exists(\GouveaTech\Core\Application\Application::class)) exit(1); echo "runtime-only autoload passed", PHP_EOL;'
+          composer dump-autoload --classmap-authoritative
+          php -r 'require "vendor/autoload.php"; if (!class_exists(\GouveaTech\Http\Routing\Router::class)) exit(1); echo "authoritative runtime-only autoload passed", PHP_EOL;'
+
+      - name: Preserve public consumer evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: http-${{ github.ref_name }}-${{ matrix.os }}-php${{ matrix.php }}
+          path: |
+            consumer/composer.lock
+            consumer/phpunit-*.xml
+          if-no-files-found: warn

@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## 0.2.1 - 2026-12-28
+
+- Fix the installed web example so it loads the consumer's Composer autoloader when run from `vendor/gouveatech/http`.
+- Add a regression that runs the distributed example in an isolated Composer consumer layout.
+- Preserve the source-available terms introduced in 0.2.0; the published 0.1.0 release remains under its original terms.
+
 ## 0.2.0 - 2026-12-27
 
 - Apply the approved GouveaTech source-available license terms. The published 0.1.0 release remains under its original terms.

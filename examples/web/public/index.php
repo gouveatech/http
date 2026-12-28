@@ -14,7 +14,22 @@ use GouveaTech\Http\Examples\Web\ProductCatalog;
 use GouveaTech\Http\Examples\Web\ProductController;
 use GouveaTech\Http\Examples\Web\RequestContextMiddleware;
 
-require dirname(__DIR__, 3) . '/vendor/autoload.php';
+$packageRoot = dirname(__DIR__, 3);
+$autoloadCandidates = [
+    $packageRoot . DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR . 'autoload.php',
+    dirname($packageRoot, 3) . DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR . 'autoload.php',
+];
+$composerAutoloader = null;
+foreach ($autoloadCandidates as $candidate) {
+    if (is_file($candidate)) {
+        $composerAutoloader = $candidate;
+        break;
+    }
+}
+if ($composerAutoloader === null) {
+    throw new \RuntimeException('The HTTP example could not find the Composer autoloader.');
+}
+require $composerAutoloader;
 require dirname(__DIR__) . '/src/DemoRequestContext.php';
 require dirname(__DIR__) . '/src/ProductCatalog.php';
 require dirname(__DIR__) . '/src/RequestContextMiddleware.php';
